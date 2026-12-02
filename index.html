@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>I Love You Animation</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #080404;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    canvas {
+      display: block;
+    }
+    #centerText {
+      position: absolute;
+      color: #ffffff;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(2rem, 5vw, 3.8rem);
+      font-weight: bold;
+      letter-spacing: 1px;
+      text-shadow: 0 0 12px rgba(255, 60, 0, 0.9), 0 0 28px rgba(255, 20, 0, 0.8);
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 1.5s ease, transform 1.5s ease;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #centerText.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="centerText">I Love you</div>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const centerText = document.getElementById('centerText');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function heartFormula(t, scale) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      return { x: x * scale, y: y * scale };
+    }
+
+    const words = ["I love you", "love you", "I LOVE YOU", "love"];
+    const colors = ["#ff2a00", "#ff5e00", "#ff884d", "#d91e00", "#ffaa77"];
+
+    // 1. Partikel latar belakang acak redup
+    const bgParticles = Array.from({ length: 70 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      text: Math.random() > 0.4 ? "love you" : "love",
+      alpha: Math.random() * 0.25 + 0.08,
+      size: Math.random() * 4 + 9
+    }));
+
+    // 2. Partikel utama pembentuk hati (termasuk bingkai 'I [love you] U')
+    const heartParticles = [];
+    const total = 420;
+
+    for (let i = 0; i < total; i++) {
+      // Sebagian fokus di tepi (r mendekati 1), sebagian mengisi bagian dalam
+      const isEdge = i < 160;
+      const r = isEdge ? (0.88 + Math.random() * 0.14) : Math.sqrt(Math.random()) * 0.92;
+      const t = (i / total) * Math.PI * 2 + (Math.random() * 0.15);
+
+      heartParticles.push({
+        t: t,
+        r: r,
+        text: words[Math.floor(Math.random() * words.length)],
+        color: colors[Math.floor(Math.random() * colors.length)],
+        size: Math.floor(Math.random() * 6) + 10,
+        hasBracket: Math.random() > 0.55,
+        delay: isEdge ? (i / 160) * 140 : 120 + Math.random() * 140,
+        speed: (Math.random() * 0.003) + 0.001
+      });
+    }
+
+    let frame = 0;
+    function animate() {
+      ctx.fillStyle = 'rgba(8, 4, 4, 0.35)';
+      ctx.fillRect(0, 0, width, height);
+
+      frame++;
+      const pulse = 1 + Math.sin(frame * 0.04) * 0.03;
+      const scale = (Math.min(width, height) / 40) * pulse;
+      const cx = width / 2;
+      const cy = height / 2;
+
+      // Gambar teks latar belakang redup
+      bgParticles.forEach(p => {
+        ctx.font = `${p.size}px monospace`;
+        ctx.fillStyle = `rgba(255, 70, 30, ${p.alpha})`;
+        ctx.fillText(p.text, p.x, p.y);
+      });
+
+      // Gambar partikel bentuk hati bertahap (sesuai urutan 3 gambar)
+      heartParticles.forEach(p => {
+        if (frame < p.delay) return;
+
+        p.t += p.speed;
+        const pos = heartFormula(p.t, scale * p.r);
+        const x = cx + pos.x - 25;
+        const y = cy + pos.y;
+
+        ctx.font = `bold ${p.size}px monospace`;
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = 0.85;
+        ctx.fillText(p.text, x, y);
+
+        // Efek bingkai siku [ ] di sekitar beberapa teks seperti di gambar
+        if (p.hasBracket) {
+          ctx.strokeStyle = 'rgba(255, 110, 60, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x - 4, y - p.size + 1, p.text.length * (p.size * 0.62) + 8, p.size + 4);
+        }
+      });
+
+      ctx.globalAlpha = 1;
+
+      // Munculkan teks putih besar "I Love you" di tengah setelah hati penuh
+      if (frame === 250) {
+        centerText.classList.add('show');
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
